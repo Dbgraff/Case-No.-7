@@ -1,3 +1,4 @@
+import { upgradeNarrative } from "../game/upgradeNarrative";
 import type { Find, FindStatus } from "../game/finds";
 import type { Clue, Task } from "../game/clues";
 import { isTutorialStep, type TutorialStep } from "../game/tutorial/steps";
@@ -11,6 +12,8 @@ export type RadioMessage = {
 
 /** Persistent game state. Extend this type as new systems are added. */
 export type GameState = {
+  narrativeVersion: number;
+  envelopeOrder: number[];
   /** Current in-game day, starting at 1. */
   day: number;
   /** Hours left until sunset on the current day. */
@@ -63,6 +66,8 @@ const listeners = new Set<Listener>();
  */
 function createInitialState(): GameState {
   return {
+    narrativeVersion: 2,
+    envelopeOrder: [2, 3, 1, 0],
     day: 1,
     hoursLeft: HOURS_PER_DAY,
     visits: [],
@@ -96,36 +101,47 @@ function loadState(): GameState {
       data.hoursLeft! >= 0
     ) {
       const visits =
-        Array.isArray(data.visits) && data.visits.every((v) => typeof v === "string")
+        Array.isArray(data.visits) &&
+        data.visits.every((v) => typeof v === "string")
           ? data.visits
           : [];
       const finds = Array.isArray(data.finds) ? data.finds : [];
       const groupPlaceId =
-        typeof data.groupPlaceId === "string" ? data.groupPlaceId : START_PLACE_ID;
+        typeof data.groupPlaceId === "string"
+          ? data.groupPlaceId
+          : START_PLACE_ID;
 
       const clues = Array.isArray(data.clues) ? data.clues : [];
       const tasks = Array.isArray(data.tasks) ? data.tasks : [];
 
       // Old saves may lack a tutorial step. Use existing progress to select the fallback.
-      const hasProgress = data.day! > 1 || finds.length > 0 || visits.length > 0;
+      const hasProgress =
+        data.day! > 1 || finds.length > 0 || visits.length > 0;
       const tutorialStep: TutorialStep = isTutorialStep(data.tutorialStep)
         ? data.tutorialStep
         : hasProgress
           ? "skipped"
           : "intro";
       const radioHistory = Array.isArray(data.radioHistory)
-        ? data.radioHistory.filter(message =>
-            message && typeof message.who === "string" && typeof message.text === "string" &&
-            (message.kind === "" || message.kind === "sys" || message.kind === "story"),
+        ? data.radioHistory.filter(
+            (message) =>
+              message &&
+              typeof message.who === "string" &&
+              typeof message.text === "string" &&
+              (message.kind === "" ||
+                message.kind === "sys" ||
+                message.kind === "story"),
           )
         : [];
       const readDocs =
-        Array.isArray(data.readDocs) && data.readDocs.every((x) => typeof x === "string")
+        Array.isArray(data.readDocs) &&
+        data.readDocs.every((x) => typeof x === "string")
           ? data.readDocs
           : [];
 
       const pinnedWords =
-        Array.isArray(data.pinnedWords) && data.pinnedWords.every((x) => typeof x === "string")
+        Array.isArray(data.pinnedWords) &&
+        data.pinnedWords.every((x) => typeof x === "string")
           ? data.pinnedWords
           : [];
 
@@ -136,11 +152,22 @@ function loadState(): GameState {
               who: (data.boardSlots as GameState["boardSlots"]).who ?? null,
               when: (data.boardSlots as GameState["boardSlots"]).when ?? null,
               where: (data.boardSlots as GameState["boardSlots"]).where ?? null,
-              conclusion: (data.boardSlots as GameState["boardSlots"]).conclusion ?? null,
+              conclusion:
+                (data.boardSlots as GameState["boardSlots"]).conclusion ?? null,
             }
           : { who: null, when: null, where: null, conclusion: null };
 
-      return {
+      const loaded: GameState = {
+        narrativeVersion: 2,
+        envelopeOrder:
+          Array.isArray(data.envelopeOrder) &&
+          data.envelopeOrder.length === 4 &&
+          new Set(data.envelopeOrder).size === 4 &&
+          data.envelopeOrder.every(
+            (n) => Number.isInteger(n) && n >= 0 && n < 4,
+          )
+            ? data.envelopeOrder
+            : [2, 3, 1, 0],
         day: data.day!,
         hoursLeft: data.hoursLeft!,
         visits,
@@ -155,6 +182,7 @@ function loadState(): GameState {
         boardCards,
         boardSlots,
       };
+      return data.narrativeVersion === 2 ? loaded : upgradeNarrative(loaded);
     }
   } catch {
     // Corrupted save or storage unavailable.

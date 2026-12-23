@@ -162,6 +162,8 @@
                   Карта лагеря · видеосвязь
                 </div>
 
+                <div id="routeInfo" aria-live="polite"></div>
+                <div data-case-goal></div>
                 <div id="pixi-host"></div>
 
                 <div class="map-actions">
@@ -202,6 +204,7 @@
           >
             <div class="arch">
               <aside class="arch-side">
+                <div data-case-goal></div>
                 <div class="qrow">
                   <input
                     id="archQ"
@@ -283,8 +286,7 @@
                   class="muted"
                 >
                   Карточки появляются после реставрации
-                  находок. Перетащите или нажмите слот,
-                  затем карточку.
+                  находок. Выберите карточку, затем поле.
                 </p>
 
                 <button
@@ -293,9 +295,10 @@
                   class="btn"
                   disabled
                 >
-                  Доложить командиру
+                  Передать уточнение Павлу
                 </button>
 
+                <div id="comparison"></div>
                 <p
                   id="caseReportMsg"
                   class="muted"

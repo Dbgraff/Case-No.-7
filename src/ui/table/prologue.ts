@@ -1,11 +1,24 @@
 import "./prologue.css";
 
-import { getState, subscribe, type RadioMessage } from "../../core/state";
+import {
+  getState,
+  markDocRead,
+  subscribe,
+  type RadioMessage,
+} from "../../core/state";
 import { completeTutorialStep } from "../../game/tutorial";
 import { showSpace } from "../spaces";
-import { appendRadioBubble, hasRadioMessage, restoreRadioHistory, say } from "../computer/chat";
+import {
+  appendRadioBubble,
+  hasRadioMessage,
+  restoreRadioHistory,
+  say,
+} from "../computer/chat";
 import { getDeskCamera } from "./deskCamera";
-import { createPrologueClipboard, showProloguePaper } from "./prologueInspection";
+import {
+  createPrologueClipboard,
+  showProloguePaper,
+} from "./prologueInspection";
 
 type DocumentId = "diary" | "request";
 
@@ -16,7 +29,7 @@ const OPENING: RadioMessage[] = [
     kind: "story",
   },
   {
-    who: "Командир",
+    who: "Павел",
     text: "Сначала разберите документы. Если найдутся противоречия, решим, куда отправить группу повторно.",
     kind: "story",
   },
@@ -41,7 +54,7 @@ const DOCUMENTS: Record<
     season: "Лето 1975",
     birthYear: 1920,
     content: `
-      <p>Дальнейшую судьбу необходимо установить.</p>
+      <p>Сведения от сестры. Под фотографией оставить место для ответа.</p>
     `,
     footer: "Дело № 7 · лист 1",
   },
@@ -53,7 +66,7 @@ const DOCUMENTS: Record<
     season: "Осень 1975",
     birthYear: 1921,
     content: `
-      <p>Дополнительные сведения уточняются.</p>
+      <p>Год записан со слов товарища по службе.</p>
     `,
     footer: "Дело № 7 · лист 2",
   },
@@ -142,7 +155,11 @@ export function initPrologue(): void {
   let unreadCount = 0;
   let previousStep = "";
 
-  const viewedDocuments = new Set<DocumentId>();
+  const viewedDocuments = new Set<DocumentId>(
+    (["diary", "request"] as const).filter((id) =>
+      getState().readDocs.includes("prologue-" + id),
+    ),
+  );
 
   function setPopupOpen(open: boolean): void {
     const pinned = host.classList.contains("prologue-chat-pinned");
@@ -150,7 +167,10 @@ export function initPrologue(): void {
     host.classList.toggle("chat-popup-open", open && !pinned);
 
     toggle.setAttribute("aria-expanded", String(open));
-    toggle.setAttribute("aria-label", open ? "Закрыть сообщения" : "Открыть сообщения");
+    toggle.setAttribute(
+      "aria-label",
+      open ? "Закрыть сообщения" : "Открыть сообщения",
+    );
     popup.setAttribute("aria-hidden", String(!open));
     popup.inert = !open;
 
@@ -263,7 +283,7 @@ export function initPrologue(): void {
 
         <div class="prologue-open-folder" aria-label="Открытая папка с документами">
           <div class="prologue-folder-left" aria-hidden="true">
-            <span class="prologue-inner-stamp">ДЕЛО № 7 <small>1975</small></span>
+            <span class="prologue-inner-stamp">ДЕЛО № 7 <small>1975</small></span><span class="vera-note">Вере вернуть</span>
           </div>
 
           <div class="prologue-folder-right">
@@ -307,7 +327,7 @@ export function initPrologue(): void {
 
             <label>
               <input type="radio" name="prologueAnswer" value="uncertain">
-              <span>Сведения противоречат друг другу; нужно искать подтверждение</span>
+              <span>Пока оставить год пустым и проверить оба источника</span>
             </label>
           </fieldset>
 
@@ -337,15 +357,20 @@ export function initPrologue(): void {
       }
     }
 
-    conclusion.querySelector("#prologueReviewDocuments")?.addEventListener("click", () => {
-      showConclusion(false);
-      actionTip.hidden = false;
-      actionText.textContent = "Перечитайте листы или сопоставьте сведения на планшетке.";
-      stage.querySelector<HTMLButtonElement>("[data-document]")?.focus();
-    });
+    conclusion
+      .querySelector("#prologueReviewDocuments")
+      ?.addEventListener("click", () => {
+        showConclusion(false);
+        actionTip.hidden = false;
+        actionText.textContent =
+          "Перечитайте листы или сопоставьте сведения на планшетке.";
+        stage.querySelector<HTMLButtonElement>("[data-document]")?.focus();
+      });
 
-    const documentButtons = stage.querySelectorAll<HTMLButtonElement>("[data-document]");
+    const documentButtons =
+      stage.querySelectorAll<HTMLButtonElement>("[data-document]");
 
+    if (viewedDocuments.size === documentButtons.length) showConclusion(true);
     for (const button of documentButtons) {
       button.setAttribute("aria-pressed", "false");
 
@@ -355,10 +380,18 @@ export function initPrologue(): void {
 
         const id = button.dataset.document as DocumentId;
         const details = DOCUMENTS[id];
-        const other = Array.from(documentButtons).find(candidate => candidate !== button)!;
-        const paper = showProloguePaper(host, button, details.title, documentContent(id));
+        const other = Array.from(documentButtons).find(
+          (candidate) => candidate !== button,
+        )!;
+        const paper = showProloguePaper(
+          host,
+          button,
+          details.title,
+          documentContent(id),
+        );
 
         viewedDocuments.add(id);
+        markDocRead("prologue-" + id);
         showConclusion(false);
 
         for (const documentButton of documentButtons) {
@@ -370,7 +403,9 @@ export function initPrologue(): void {
         const content = createPrologueClipboard(
           details,
           () => other.click(),
-          viewedDocuments.size === documentButtons.length ? () => camera.close() : undefined,
+          viewedDocuments.size === documentButtons.length
+            ? () => camera.close()
+            : undefined,
         );
 
         camera.open({
@@ -388,37 +423,40 @@ export function initPrologue(): void {
             actionTip.hidden = ready;
             showConclusion(ready);
             actionText.textContent = "Теперь выберите второй документ.";
-            if (!ready) button.focus({ preventScroll: true });
+            if (!ready) other.focus({ preventScroll: true });
           },
         });
       });
     }
 
-    conclusion.querySelector("#prologueConfirm")?.addEventListener("click", () => {
-      const answer = conclusion.querySelector<HTMLInputElement>(
-        'input[name="prologueAnswer"]:checked',
-      );
-      const feedback = conclusion.querySelector<HTMLElement>("#prologueFeedback")!;
+    conclusion
+      .querySelector("#prologueConfirm")
+      ?.addEventListener("click", () => {
+        const answer = conclusion.querySelector<HTMLInputElement>(
+          'input[name="prologueAnswer"]:checked',
+        );
+        const feedback =
+          conclusion.querySelector<HTMLElement>("#prologueFeedback")!;
 
-      if (!answer) {
-        feedback.textContent = "Сначала выберите вывод.";
-        return;
-      }
+        if (!answer) {
+          feedback.textContent = "Сначала выберите вывод.";
+          return;
+        }
 
-      if (answer.value !== "uncertain") {
-        feedback.textContent =
-          "В документах указаны разные годы. Пока нельзя считать один из них достоверным.";
-        return;
-      }
+        if (answer.value !== "uncertain") {
+          feedback.textContent =
+            "В документах указаны разные годы. Пока нельзя считать один из них достоверным.";
+          return;
+        }
 
-      say(
-        "Командир",
-        "Верно. Расхождение записали. Нужны дополнительные материалы. Вернём группу в лагерь и проверим документы «Искры».",
-        "story",
-      );
+        say(
+          "Павел",
+          "Обе даты пока оставь в заметках. Узнай, откуда они взялись.",
+          "story",
+        );
 
-      completeTutorialStep("caseCompare");
-    });
+        completeTutorialStep("caseCompare");
+      });
   }
 
   const render = (): void => {

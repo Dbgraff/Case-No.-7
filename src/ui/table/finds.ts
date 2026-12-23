@@ -1,3 +1,4 @@
+import { action, openFamily, openTheatre } from "./materials";
 
 import "./restorationDesk.css";
 import "./findInspection.css";
@@ -10,11 +11,7 @@ import {
 } from "../../game/finds";
 import { RESTORATIONS } from "../../data/finds";
 import { PLACES } from "../../data/places";
-import {
-  subscribe,
-  updateFindStatus,
-  type GameState,
-} from "../../core/state";
+import { subscribe, updateFindStatus, type GameState } from "../../core/state";
 import { openRestoration } from "../restore/index";
 import { finishRestoration } from "./restoreReport";
 import { completeTutorialStep } from "../../game/tutorial";
@@ -45,8 +42,7 @@ function renderItem(
 ): HTMLElement {
   const item = document.createElement("button");
   item.type = "button";
-  item.className =
-    `desk-item type-${f.type}` + (selected ? " sel" : "");
+  item.className = `desk-item type-${f.type}` + (selected ? " sel" : "");
 
   item.dataset.findId = f.id;
   item.style.setProperty("--tilt", `${tilt(f.id)}deg`);
@@ -91,7 +87,9 @@ function renderPreview(host: HTMLElement, find: Find): void {
 
   const text = document.createElement("p");
   text.className = "prologue-paper-body";
-  text.textContent = result ? find.outcome?.text ?? result.text : find.description;
+  text.textContent = result
+    ? (find.outcome?.text ?? result.text)
+    : find.description;
 
   host.dataset.findType = find.type;
   host.setAttribute("aria-label", title.textContent);
@@ -105,10 +103,7 @@ function renderPreview(host: HTMLElement, find: Find): void {
   }
 }
 
-function renderInspect(
-  host: HTMLElement,
-  f: Find | undefined,
-): void {
+function renderInspect(host: HTMLElement, f: Find | undefined): void {
   host.replaceChildren();
 
   if (!f) return;
@@ -118,8 +113,7 @@ function renderInspect(
   tag.textContent = FIND_STATUS_LABELS[f.status];
   host.append(tag);
 
-  const place =
-    PLACES.find((p) => p.id === f.placeId)?.name ?? f.placeId;
+  const place = PLACES.find((p) => p.id === f.placeId)?.name ?? f.placeId;
 
   host.append(
     metaRow("Кто нашёл: ", f.foundBy),
@@ -128,13 +122,19 @@ function renderInspect(
     metaRow("Обстоятельства: ", f.circumstances),
   );
 
+  if (f.id === "find-theatre") {
+    action(host, "Рассмотреть фотографию", openTheatre);
+    return;
+  }
+  if (f.id === "find-damaged-sheet" && f.status === "done") {
+    action(host, "Открыть конверт Веры", openFamily);
+  }
   const restoration = RESTORATIONS[f.id];
 
   if (!restoration) {
     const tools = document.createElement("div");
     tools.className = "desk-tools";
-    tools.textContent =
-      "Для этого предмета реставрация пока не подготовлена.";
+    tools.textContent = "Для этого предмета реставрация пока не подготовлена.";
     host.appendChild(tools);
 
     if (f.status === "done") {
@@ -160,19 +160,15 @@ function renderInspect(
   btn.className = "btn";
 
   btn.textContent =
-    f.status === "inProgress"
-      ? "Продолжить реставрацию"
-      : "Начать реставрацию";
+    f.status === "inProgress" ? "Продолжить реставрацию" : "Начать реставрацию";
 
   btn.addEventListener("click", () => {
     if (f.status === "new") {
       updateFindStatus(f.id, "inProgress");
     }
 
-    openRestoration(
-      f,
-      restoration,
-      (outcome) => finishRestoration(f.id, outcome),
+    openRestoration(f, restoration, (outcome) =>
+      finishRestoration(f.id, outcome),
     );
   });
 
@@ -204,7 +200,7 @@ export function bindFinds(): void {
     render();
 
     const target = surface!.querySelector<HTMLElement>(".desk-item.sel");
-    const find = lastState?.finds.find(item => item.id === findId);
+    const find = lastState?.finds.find((item) => item.id === findId);
     if (!target || !find) return;
 
     preview = document.createElement("article");
@@ -221,8 +217,11 @@ export function bindFinds(): void {
         preview = null;
         selectedId = null;
         render();
-        Array.from(surface!.querySelectorAll<HTMLButtonElement>("[data-find-id]"))
-          .find(button => button.dataset.findId === findId)?.focus({ preventScroll: true });
+        Array.from(
+          surface!.querySelectorAll<HTMLButtonElement>("[data-find-id]"),
+        )
+          .find((button) => button.dataset.findId === findId)
+          ?.focus({ preventScroll: true });
       },
     });
   }
@@ -231,7 +230,7 @@ export function bindFinds(): void {
     if (!lastState) return;
 
     const finds = lastState.finds;
-    const selected = finds.find(find => find.id === selectedId);
+    const selected = finds.find((find) => find.id === selectedId);
     if (preview && !selected) {
       getDeskCamera()?.close();
       return;
@@ -248,7 +247,9 @@ export function bindFinds(): void {
     }
 
     for (const find of finds) {
-      surface!.appendChild(renderItem(find, find.id === selectedId, () => openFind(find.id)));
+      surface!.appendChild(
+        renderItem(find, find.id === selectedId, () => openFind(find.id)),
+      );
     }
 
     renderInspect(inspect!, selected);

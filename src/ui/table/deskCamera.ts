@@ -70,22 +70,26 @@ export function initDeskCamera(): DeskCamera {
   board.innerHTML = [
     '<header class="desk-camera-board-header">',
     '<button type="button" class="desk-camera-back">← Назад к столу</button>',
-    '</header>',
+    "</header>",
     '<div class="desk-camera-board-body">',
     '<h2 class="desk-camera-board-title"></h2>',
     '<div class="desk-camera-board-content"></div>',
-    '</div>',
+    "</div>",
   ].join("");
   desk.appendChild(board);
 
   const back = board.querySelector<HTMLButtonElement>(".desk-camera-back")!;
   const title = board.querySelector<HTMLElement>(".desk-camera-board-title")!;
   const body = board.querySelector<HTMLElement>(".desk-camera-board-content")!;
-  const scrollArea = board.querySelector<HTMLElement>(".desk-camera-board-body")!;
+  const scrollArea = board.querySelector<HTMLElement>(
+    ".desk-camera-board-body",
+  )!;
 
   // Preserve the original position of #deskInspect and all its event listeners.
-  const originalInspectParent = document.getElementById("deskInspect")?.parentNode;
-  const originalInspectNext = document.getElementById("deskInspect")?.nextSibling;
+  const originalInspectParent =
+    document.getElementById("deskInspect")?.parentNode;
+  const originalInspectNext =
+    document.getElementById("deskInspect")?.nextSibling;
 
   let opened = false;
   let activeClose: (() => void) | undefined;
@@ -102,22 +106,30 @@ export function initDeskCamera(): DeskCamera {
     const deskRect = desk!.getBoundingClientRect();
     const centerX = deskRect.left + deskRect.width / 2;
     const centerY = deskRect.top + deskRect.height / 2;
-    const scene = options.prologueHost?.querySelector<HTMLElement>(".prologue-desk-scene") ?? surface;
+    const scene =
+      options.prologueHost?.querySelector<HTMLElement>(
+        ".prologue-desk-scene",
+      ) ?? surface;
     const transform = scene ? getComputedStyle(scene).transform : "none";
-    const matrix = transform === "none" ? new DOMMatrix() : new DOMMatrix(transform);
+    const matrix =
+      transform === "none" ? new DOMMatrix() : new DOMMatrix(transform);
 
     // Use the position on screen, including any camera motion still in progress.
     const targetRect = options.target.getBoundingClientRect();
-    const sourceX = centerX +
-      ((targetRect.left + targetRect.width / 2) - centerX - matrix.e) / matrix.a;
-    const sourceY = centerY +
-      ((targetRect.top + targetRect.height / 2) - centerY - matrix.f) / matrix.d;
+    const sourceX =
+      centerX +
+      (targetRect.left + targetRect.width / 2 - centerX - matrix.e) / matrix.a;
+    const sourceY =
+      centerY +
+      (targetRect.top + targetRect.height / 2 - centerY - matrix.f) / matrix.d;
 
     if (scene) {
       const sceneRect = scene.getBoundingClientRect();
       scene.style.transformOrigin =
-        ((centerX - sceneRect.left + matrix.e) / matrix.a) + "px " +
-        ((centerY - sceneRect.top + matrix.f) / matrix.d) + "px";
+        (centerX - sceneRect.left + matrix.e) / matrix.a +
+        "px " +
+        (centerY - sceneRect.top + matrix.f) / matrix.d +
+        "px";
     }
 
     const desiredX = deskRect.left + deskRect.width * 0.37;
@@ -159,7 +171,10 @@ export function initDeskCamera(): DeskCamera {
     // this preserves the restoration button event handlers.
     const inspect = document.getElementById("deskInspect");
     if (inspect && originalInspectParent && inspect.parentNode === body) {
-      if (originalInspectNext && originalInspectNext.parentNode === originalInspectParent) {
+      if (
+        originalInspectNext &&
+        originalInspectNext.parentNode === originalInspectParent
+      ) {
         originalInspectParent.insertBefore(inspect, originalInspectNext);
       } else {
         originalInspectParent.appendChild(inspect);
@@ -172,9 +187,15 @@ export function initDeskCamera(): DeskCamera {
   }
 
   back.addEventListener("click", close);
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && opened &&
-        !workspace!.querySelector(".case7-prologue.chat-popup-open:not(.prologue-chat-only)")) {
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.key === "Escape" &&
+      !document.querySelector("dialog[open], .restore-overlay") &&
+      opened &&
+      !workspace!.querySelector(
+        ".case7-prologue.chat-popup-open:not(.prologue-chat-only)",
+      )
+    ) {
       close();
     }
   });

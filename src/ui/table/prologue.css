@@ -365,7 +365,7 @@
     opacity 160ms ease;
 }
 
-/* Нижний документ немного виден сверху и справа */
+/* Черновик запроса на правой створке */
 
 .case7-prologue .prologue-document--request {
   top: 0;
@@ -376,15 +376,15 @@
   transform: rotate(6deg);
 }
 
-/* Верхний документ сдвинут влево и вниз */
+/* Дневник лежит на левой створке, запрос остаётся справа */
 
 .case7-prologue .prologue-document--diary {
-  top: 12%;
-  left: 3%;
+  top: 4%;
+  left: -102%;
 
   z-index: 2;
 
-  transform: rotate(-5deg);
+  transform: rotate(-3deg);
 }
 
 .case7-prologue .prologue-document:hover,

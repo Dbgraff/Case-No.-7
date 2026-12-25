@@ -1,0 +1,587 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дело № 7 — Карта лагеря</title>
+
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #263027;
+    font-family: Georgia, serif;
+    color: #eee7d6;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: auto;
+  }
+
+  .heading {
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 20px;
+  }
+
+  .heading h1 {
+    font-size: 30px;
+    font-weight: normal;
+    margin: 0;
+  }
+
+  .heading span {
+    font: 12px Arial, sans-serif;
+    color: #b7c2ae;
+  }
+
+  .paper {
+    padding: 22px;
+    background: #e5dac0;
+    color: #4c402f;
+    border: 8px solid #a99a79;
+    box-shadow: 0 20px 55px #0007;
+  }
+
+  .paper-header {
+    text-align: center;
+    border-bottom: 2px solid #79674b;
+    margin-bottom: 15px;
+    padding-bottom: 14px;
+  }
+
+  .paper-header h2 {
+    margin: 5px 0;
+    font-size: 25px;
+    letter-spacing: 3px;
+  }
+
+  .paper-header p {
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin: 0;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #d9cfb4;
+    border: 1px solid #9d8a68;
+  }
+
+  .road {
+    fill: none;
+    stroke: #f3e7cd;
+    stroke-width: 20;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .road-center {
+    fill: none;
+    stroke: #a99573;
+    stroke-width: 1.5;
+    stroke-dasharray: 3 9;
+  }
+
+  .building {
+    fill: #cbb38e;
+    stroke: #5a4a36;
+    stroke-width: 2.5;
+  }
+
+  .roof {
+    fill: url(#roof);
+    stroke: #715b40;
+    stroke-width: 1.5;
+  }
+
+  .building-label {
+    font: bold 17px Arial, sans-serif;
+    fill: #453829;
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: #e5dac0;
+    stroke-width: 4px;
+    pointer-events: none;
+  }
+
+  .small-label {
+    font: italic 15px Georgia, serif;
+    fill: #776a50;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+
+  .location {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .location:hover .building,
+  .location:focus .building,
+  .location.selected .building {
+    fill: #e5bb85;
+    stroke: #9d552b;
+    stroke-width: 4;
+  }
+
+  .location:hover .roof,
+  .location.selected .roof {
+    stroke: #9d552b;
+    stroke-width: 3;
+  }
+
+  .tree {
+    fill: #93a080;
+    fill-opacity: .45;
+    stroke: #65775b;
+    stroke-width: 1.5;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    border-top: 1px solid #b5a484;
+    margin-top: 15px;
+    padding-top: 12px;
+    font: 12px Arial, sans-serif;
+  }
+
+  .legend strong { color: #915d35; }
+
+  .selection {
+    margin-top: 20px;
+    background: #19271f;
+    border: 1px solid #62745c;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .selection-text { flex: 1; }
+
+  .selection h3 {
+    font-size: 22px;
+    margin: 0 0 5px;
+    font-weight: normal;
+  }
+
+  .selection p {
+    font: 13px/1.5 Arial, sans-serif;
+    color: #b9c5b2;
+    margin: 0;
+  }
+
+  button {
+    background: #ccb084;
+    color: #2c2418;
+    border: 1px solid #ebd0a0;
+    padding: 12px 20px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  button:disabled {
+    opacity: .4;
+    cursor: default;
+  }
+
+  #status {
+    color: #c7d2ba;
+    font: 13px Arial, sans-serif;
+    margin-top: 13px;
+  }
+
+  @media (max-width: 700px) {
+    body { padding: 10px; }
+    .paper { padding: 10px; }
+    .selection { flex-direction: column; align-items: start; }
+    button { width: 100%; }
+    .heading h1 { font-size: 22px; }
+  }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <header class="heading">
+    <h1>Лагерь «Ракета»</h1>
+    <span>ВТСО «Запад-81» · тестовая карта</span>
+  </header>
+
+  <section class="paper">
+    <div class="paper-header">
+      <p>АРХИВ-81 · ПЛАН ТЕРРИТОРИИ</p>
+      <h2>ПИОНЕРСКИЙ ЛАГЕРЬ «РАКЕТА»</h2>
+      <p>Состояние территории · 2026 год</p>
+    </div>
+
+    <svg viewBox="0 0 1000 630" id="campMap"
+         xmlns="http://www.w3.org/2000/svg">
+
+      <defs>
+        <pattern id="roof" width="9" height="9"
+                 patternUnits="userSpaceOnUse"
+                 patternTransform="rotate(35)">
+          <rect width="9" height="9" fill="#d5c3a0"/>
+          <path d="M0 0V9" stroke="#a58d67"
+                stroke-width="1"/>
+        </pattern>
+
+        <pattern id="paper" width="28" height="28"
+                 patternUnits="userSpaceOnUse">
+          <circle cx="7" cy="9" r=".7" fill="#b8a47f"/>
+          <circle cx="21" cy="20" r=".5" fill="#98835e"/>
+        </pattern>
+
+        <g id="tree">
+          <circle class="tree" cx="0" cy="0" r="13"/>
+          <path d="M-6 -5L4 6M6 -5L-4 5"
+                fill="none" stroke="#65775b"/>
+        </g>
+      </defs>
+
+      <!-- Подложка и граница территории -->
+      <rect width="1000" height="630" fill="url(#paper)"/>
+
+      <path d="
+        M65 90
+        Q130 28 250 65
+        Q370 25 505 57
+        Q680 28 850 73
+        L945 145 L932 550
+        Q780 603 600 574
+        Q410 600 230 575
+        L80 540 Z"
+        fill="#b7c2a2" fill-opacity=".24"
+        stroke="#809071" stroke-width="3"
+        stroke-dasharray="10 7"/>
+
+      <!-- Дорожки -->
+      <g>
+        <path class="road"
+          d="M100 555 L205 455 L390 345
+             L570 322 L790 410"/>
+
+        <path class="road"
+          d="M390 345 L310 170
+             M570 322 L680 175
+             M570 322 L560 480"/>
+
+        <path class="road"
+          d="M390 345 L160 310"/>
+
+        <path class="road-center"
+          d="M100 555 L205 455 L390 345
+             L570 322 L790 410"/>
+
+        <path class="road-center"
+          d="M390 345 L310 170
+             M570 322 L680 175
+             M570 322 L560 480"/>
+      </g>
+
+      <!-- Деревья создаются скриптом -->
+      <g id="trees"></g>
+
+      <!-- Столовая: декорация -->
+      <g transform="translate(105 265)">
+        <rect class="building" width="130" height="73" rx="3"/>
+        <rect class="roof" x="9" y="8"
+              width="112" height="57"/>
+        <text class="building-label" x="65" y="42">
+          СТОЛОВАЯ
+        </text>
+      </g>
+
+      <!-- Медпункт: декорация -->
+      <g transform="translate(805 115)">
+        <rect class="building" width="95" height="65" rx="3"/>
+        <rect class="roof" x="8" y="8"
+              width="79" height="49"/>
+        <text class="building-label" x="47" y="30"
+              style="font-size:14px">МЕДПУНКТ</text>
+        <path d="M47 37V54 M39 45H55"
+              stroke="#a24b3c" stroke-width="4"/>
+      </g>
+
+      <!-- Хозблок: декорация -->
+      <g transform="translate(145 405)">
+        <rect class="building" width="105" height="58" rx="2"/>
+        <rect class="roof" x="7" y="6"
+              width="91" height="46"/>
+        <text class="building-label" x="52" y="34"
+              style="font-size:15px">ХОЗБЛОК</text>
+      </g>
+
+      <!-- Спортивная площадка -->
+      <g transform="translate(335 470)">
+        <rect x="0" y="0" width="165" height="88"
+              rx="5" fill="#c4bea0"
+              stroke="#7b795f" stroke-width="3"/>
+        <rect x="13" y="10" width="139" height="68"
+              fill="none" stroke="#eee3c8"
+              stroke-width="2"/>
+        <path d="M82 10V78" stroke="#eee3c8"
+              stroke-width="2"/>
+        <circle cx="82" cy="44" r="19"
+                fill="none" stroke="#eee3c8" stroke-width="2"/>
+        <text class="small-label" x="82" y="103">
+          Спортплощадка
+        </text>
+      </g>
+
+      <!-- Место снесённого корпуса -->
+      <g transform="translate(95 105)">
+        <rect x="0" y="0" width="128" height="72"
+              fill="#a99c85" fill-opacity=".25"
+              stroke="#917f64" stroke-width="3"
+              stroke-dasharray="9 6"/>
+        <path d="M0 0L128 72M128 0L0 72"
+              stroke="#a28e70" stroke-width="1.5"/>
+        <text class="small-label" x="64" y="-12">
+          Старый фундамент
+        </text>
+        <text class="small-label" x="64" y="92">
+          Заросшая территория
+        </text>
+      </g>
+
+      <!-- Корпус № 1 -->
+      <g class="location" data-id="k1"
+         tabindex="0" role="button"
+         aria-label="Выбрать корпус 1"
+         transform="translate(250 118)">
+        <rect class="building" width="145" height="75" rx="3"/>
+        <rect class="roof" x="9" y="8"
+              width="127" height="59"/>
+        <text class="building-label" x="72" y="43">
+          КОРПУС 1
+        </text>
+      </g>
+
+      <!-- Корпус № 2 -->
+      <g class="location" data-id="k2"
+         tabindex="0" role="button"
+         aria-label="Выбрать корпус 2"
+         transform="translate(600 118)">
+        <rect class="building" width="150" height="75" rx="3"/>
+        <rect class="roof" x="9" y="8"
+              width="132" height="59"/>
+        <text class="building-label" x="75" y="43">
+          КОРПУС 2
+        </text>
+      </g>
+
+      <!-- Клуб -->
+      <g class="location" data-id="club"
+         tabindex="0" role="button"
+         aria-label="Выбрать клуб"
+         transform="translate(345 285)">
+        <rect class="building" width="130" height="95" rx="3"/>
+        <rect class="roof" x="10" y="10"
+              width="110" height="75"/>
+        <path d="M65 0V95" stroke="#826d4c"
+              stroke-dasharray="5 5"/>
+        <text class="building-label" x="65" y="53">
+          КЛУБ
+        </text>
+      </g>
+
+      <!-- Эстрада -->
+      <g class="location" data-id="stage"
+         tabindex="0" role="button"
+         aria-label="Выбрать эстраду"
+         transform="translate(745 372)">
+        <path class="building"
+              d="M0 60Q0 0 78 0Q156 0 156 60L130 94H26Z"/>
+        <path class="roof"
+              d="M18 60Q18 16 78 16Q138 16 138 60L118 78H38Z"/>
+        <text class="building-label" x="78" y="60">
+          ЭСТРАДА
+        </text>
+      </g>
+
+      <!-- Ворота -->
+      <g class="location" data-id="gate"
+         tabindex="0" role="button"
+         aria-label="Выбрать ворота"
+         transform="translate(66 505)">
+        <rect class="building" x="0" y="8"
+              width="24" height="60"/>
+        <rect class="building" x="92" y="8"
+              width="24" height="60"/>
+        <path d="M10 8V0H105V8"
+              fill="none" stroke="#71563b" stroke-width="7"/>
+        <path d="M22 68L58 43L94 68"
+              fill="none" stroke="#71563b"
+              stroke-width="3"/>
+        <text class="building-label" x="58" y="90">
+          ВОРОТА
+        </text>
+      </g>
+
+      <!-- Аллея -->
+      <text class="small-label"
+            x="575" y="277">Центральная аллея</text>
+
+      <!-- Север -->
+      <g transform="translate(935 40)">
+        <text x="0" y="0" text-anchor="middle"
+              font-family="Georgia" font-size="23"
+              fill="#65513b">С</text>
+        <path d="M0 8V62M-9 24L0 8L9 24"
+              fill="none" stroke="#65513b"
+              stroke-width="2.5"/>
+      </g>
+
+    </svg>
+
+    <div class="legend">
+      <span><strong>■</strong> Выбираемые объекты</span>
+      <span>— Дорожки</span>
+      <span>♣ Деревья и лесополоса</span>
+      <span>Пунктир — остатки построек</span>
+    </div>
+  </section>
+
+  <section class="selection">
+    <div class="selection-text">
+      <h3 id="selectedName">Выберите объект на карте</h3>
+      <p id="selectedDescription">
+        Нажмите на одно из пяти игровых зданий.
+      </p>
+    </div>
+
+    <button id="sendButton" disabled>
+      Отправить группу
+    </button>
+  </section>
+
+  <p id="status">
+    Тестовая страница. Действия не влияют на сохранения игры.
+  </p>
+
+</div>
+
+<script>
+  const places = {
+    gate: {
+      name: "Ворота",
+      description: "Главный въезд на территорию лагеря."
+    },
+    k1: {
+      name: "Корпус 1",
+      description: "Жилой корпус. Его нумерация менялась при реконструкции."
+    },
+    k2: {
+      name: "Корпус 2",
+      description: "Один из сохранившихся жилых корпусов."
+    },
+    club: {
+      name: "Клуб",
+      description: "Здание со старым стендом и архивными материалами."
+    },
+    stage: {
+      name: "Эстрада",
+      description: "Старая сцена на открытой площадке."
+    }
+  };
+
+  const nameElement = document.getElementById("selectedName");
+  const descriptionElement =
+    document.getElementById("selectedDescription");
+  const button = document.getElementById("sendButton");
+  const status = document.getElementById("status");
+
+  let selectedId = null;
+
+  function selectPlace(id) {
+    if (!places[id]) return;
+
+    selectedId = id;
+
+    document.querySelectorAll(".location").forEach(el => {
+      el.classList.toggle(
+        "selected",
+        el.dataset.id === id
+      );
+    });
+
+    nameElement.textContent = places[id].name;
+    descriptionElement.textContent = places[id].description;
+    button.disabled = false;
+  }
+
+  document.querySelectorAll(".location").forEach(el => {
+    el.addEventListener("click", () => {
+      selectPlace(el.dataset.id);
+    });
+
+    el.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        selectPlace(el.dataset.id);
+      }
+    });
+  });
+
+  button.addEventListener("click", () => {
+    if (!selectedId) return;
+
+    status.textContent =
+      "Тест: группа направлена к объекту «" +
+      places[selectedId].name +
+      "». В основной игре действие пока не выполняется.";
+  });
+
+  // Декоративные деревья.
+  // Постоянное расположение, без случайных изменений при загрузке.
+  const trees = document.getElementById("trees");
+
+  const groves = [
+    { x: 45,  y: 42,  cols: 9, rows: 2 },
+    { x: 765, y: 65,  cols: 7, rows: 2 },
+    { x: 55,  y: 365, cols: 4, rows: 5 },
+    { x: 875, y: 465, cols: 4, rows: 4 },
+    { x: 520, y: 75,  cols: 3, rows: 2 }
+  ];
+
+  groves.forEach((grove, groupIndex) => {
+    for (let row = 0; row < grove.rows; row++) {
+      for (let col = 0; col < grove.cols; col++) {
+        const offsetX = (row % 2) * 12;
+        const offsetY = (col % 2) * 8;
+
+        const x = grove.x + col * 32 + offsetX;
+        const y = grove.y + row * 32 + offsetY;
+
+        const use = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "use"
+        );
+
+        use.setAttribute("href", "#tree");
+        use.setAttribute(
+          "transform",
+          `translate(${x} ${y}) scale(${0.8 + ((col + row + groupIndex) % 3) * 0.12})`
+        );
+
+        trees.appendChild(use);
+      }
+    }
+  });
+</script>
+</body>
+</html>

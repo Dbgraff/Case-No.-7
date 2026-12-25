@@ -1,5 +1,8 @@
+import { action, openFamily, openTheatre } from "./materials";
 
 import "./restorationDesk.css";
+import "./findInspection.css";
+import { getDeskCamera, showDeskPreview } from "./deskCamera";
 
 import {
   FIND_STATUS_LABELS,
@@ -8,11 +11,7 @@ import {
 } from "../../game/finds";
 import { RESTORATIONS } from "../../data/finds";
 import { PLACES } from "../../data/places";
-import {
-  subscribe,
-  updateFindStatus,
-  type GameState,
-} from "../../core/state";
+import { subscribe, updateFindStatus, type GameState } from "../../core/state";
 import { openRestoration } from "../restore/index";
 import { finishRestoration } from "./restoreReport";
 import { completeTutorialStep } from "../../game/tutorial";
@@ -43,9 +42,9 @@ function renderItem(
 ): HTMLElement {
   const item = document.createElement("button");
   item.type = "button";
-  item.className =
-    `desk-item type-${f.type}` + (selected ? " sel" : "");
+  item.className = `desk-item type-${f.type}` + (selected ? " sel" : "");
 
+  item.dataset.findId = f.id;
   item.style.setProperty("--tilt", `${tilt(f.id)}deg`);
   item.setAttribute("aria-pressed", String(selected));
 
@@ -70,36 +69,51 @@ function renderItem(
   return item;
 }
 
-function renderInspect(
-  host: HTMLElement,
-  f: Find | undefined,
-): void {
-  host.replaceChildren();
+function renderPreview(host: HTMLElement, find: Find): void {
+  const restoration = RESTORATIONS[find.id];
+  const result = find.status === "done" ? restoration?.result : undefined;
 
-  if (!f) {
-    const hint = document.createElement("p");
-    hint.className = "muted";
-    hint.textContent =
-      "Выберите предмет на коврике, чтобы осмотреть его.";
-    host.appendChild(hint);
-    return;
-  }
+  const label = document.createElement("span");
+  label.className = "prologue-paper-label";
+  label.textContent = FIND_TYPE_LABELS[find.type];
+
+  const rule = document.createElement("span");
+  rule.className = "prologue-paper-rule";
+  rule.setAttribute("aria-hidden", "true");
 
   const title = document.createElement("h3");
-  title.textContent = f.title;
+  title.className = "prologue-paper-title";
+  title.textContent = result?.title ?? find.title;
+
+  const text = document.createElement("p");
+  text.className = "prologue-paper-body";
+  text.textContent = result
+    ? (find.outcome?.text ?? result.text)
+    : find.description;
+
+  host.dataset.findType = find.type;
+  host.setAttribute("aria-label", title.textContent);
+  host.replaceChildren(label, rule, title, text);
+
+  if (find.type === "tape") {
+    const cassette = document.createElement("div");
+    cassette.className = "desk-find-cassette";
+    cassette.setAttribute("aria-hidden", "true");
+    text.before(cassette);
+  }
+}
+
+function renderInspect(host: HTMLElement, f: Find | undefined): void {
+  host.replaceChildren();
+
+  if (!f) return;
 
   const tag = document.createElement("div");
   tag.className = "find-tag";
-  tag.textContent =
-    `${FIND_TYPE_LABELS[f.type]} · ${FIND_STATUS_LABELS[f.status]}`;
+  tag.textContent = FIND_STATUS_LABELS[f.status];
+  host.append(tag);
 
-  const desc = document.createElement("p");
-  desc.textContent = f.description;
-
-  host.append(tag, title, desc);
-
-  const place =
-    PLACES.find((p) => p.id === f.placeId)?.name ?? f.placeId;
+  const place = PLACES.find((p) => p.id === f.placeId)?.name ?? f.placeId;
 
   host.append(
     metaRow("Кто нашёл: ", f.foundBy),
@@ -108,13 +122,19 @@ function renderInspect(
     metaRow("Обстоятельства: ", f.circumstances),
   );
 
+  if (f.id === "find-theatre") {
+    action(host, "Рассмотреть фотографию", openTheatre);
+    return;
+  }
+  if (f.id === "find-damaged-sheet" && f.status === "done") {
+    action(host, "Открыть конверт Веры", openFamily);
+  }
   const restoration = RESTORATIONS[f.id];
 
   if (!restoration) {
     const tools = document.createElement("div");
     tools.className = "desk-tools";
-    tools.textContent =
-      "Для этого предмета реставрация пока не подготовлена.";
+    tools.textContent = "Для этого предмета реставрация пока не подготовлена.";
     host.appendChild(tools);
 
     if (f.status === "done") {
@@ -133,40 +153,22 @@ function renderInspect(
     return;
   }
 
-  if (f.status === "done") {
-    const result = document.createElement("div");
-    result.className = "desk-result";
-
-    const heading = document.createElement("b");
-    heading.textContent = restoration.result.title;
-
-    const text = document.createElement("p");
-    text.textContent =
-      f.outcome?.text ?? restoration.result.text;
-
-    result.append(heading, text);
-    host.appendChild(result);
-    return;
-  }
+  if (f.status === "done") return;
 
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "btn";
 
   btn.textContent =
-    f.status === "inProgress"
-      ? "Продолжить реставрацию"
-      : "Начать реставрацию";
+    f.status === "inProgress" ? "Продолжить реставрацию" : "Начать реставрацию";
 
   btn.addEventListener("click", () => {
     if (f.status === "new") {
       updateFindStatus(f.id, "inProgress");
     }
 
-    openRestoration(
-      f,
-      restoration,
-      (outcome) => finishRestoration(f.id, outcome),
+    openRestoration(f, restoration, (outcome) =>
+      finishRestoration(f.id, outcome),
     );
   });
 
@@ -174,48 +176,85 @@ function renderInspect(
 }
 
 export function bindFinds(): void {
+  const desk = document.getElementById("spaceTable");
   const surface = document.getElementById("deskItems");
   const inspect = document.getElementById("deskInspect");
 
-  if (!surface || !inspect) {
-    console.error(
-      "Не найдены элементы реставрационного стола",
-    );
+  if (!desk || !surface || !inspect) {
+    console.error("Не найдены элементы реставрационного стола");
     return;
   }
 
   let selectedId: string | null = null;
   let lastState: Readonly<GameState> | null = null;
+  let preview: HTMLElement | null = null;
 
-  const render = (): void => {
+  function openFind(findId: string): void {
+    const camera = getDeskCamera();
+    if (!camera) return;
+
+    preview?.remove();
+    preview = null;
+    selectedId = findId;
+    completeTutorialStep("selectItem", findId);
+    render();
+
+    const target = surface!.querySelector<HTMLElement>(".desk-item.sel");
+    const find = lastState?.finds.find((item) => item.id === findId);
+    if (!target || !find) return;
+
+    preview = document.createElement("article");
+    preview.className = "desk-find-preview prologue-reading-paper";
+    renderPreview(preview, find);
+    showDeskPreview(desk!, target, preview);
+
+    camera.open({
+      target,
+      title: find.title,
+      content: inspect!,
+      onClose: () => {
+        preview?.remove();
+        preview = null;
+        selectedId = null;
+        render();
+        Array.from(
+          surface!.querySelectorAll<HTMLButtonElement>("[data-find-id]"),
+        )
+          .find((button) => button.dataset.findId === findId)
+          ?.focus({ preventScroll: true });
+      },
+    });
+  }
+
+  function render(): void {
     if (!lastState) return;
 
     const finds = lastState.finds;
-    surface.replaceChildren();
+    const selected = finds.find((find) => find.id === selectedId);
+    if (preview && !selected) {
+      getDeskCamera()?.close();
+      return;
+    }
+
+    surface!.replaceChildren();
 
     if (finds.length === 0) {
       const empty = document.createElement("p");
       empty.className = "desk-empty";
       empty.textContent =
         "Стол пуст. Отправьте группу на выход и завершите день — находки появятся здесь.";
-      surface.appendChild(empty);
+      surface!.appendChild(empty);
     }
 
-    for (const f of finds) {
-      surface.appendChild(
-        renderItem(f, f.id === selectedId, () => {
-          selectedId = f.id;
-          completeTutorialStep("selectItem", f.id);
-          render();
-        }),
+    for (const find of finds) {
+      surface!.appendChild(
+        renderItem(find, find.id === selectedId, () => openFind(find.id)),
       );
     }
 
-    renderInspect(
-      inspect,
-      finds.find((f) => f.id === selectedId),
-    );
-  };
+    renderInspect(inspect!, selected);
+    if (preview && selected) renderPreview(preview, selected);
+  }
 
   subscribe((state) => {
     lastState = state;

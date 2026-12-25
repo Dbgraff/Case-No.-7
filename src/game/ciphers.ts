@@ -1,13 +1,13 @@
 /**
  * Cipher helpers used by the restoration UI and by content data.
- * Russian alphabet without ё = 32 letters; ё is folded into е.
+ * Polybius keeps Ё distinct. Caesar uses the shorter alphabet.
  */
 
 /** Russian alphabet without ё (32 letters). */
 export const RU_ALPHABET = "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ";
 
 /**
- * Fill for the 6×6 Polybius square: 32 letters + 4 fill = 36 cells.
+ * Fill for the 6×6 Polybius square: 33 letters + 3 fill = 36 cells.
  * "_" means space in messages — must stay inside the table.
  */
 export const POLYBIUS_FILL = ["_", ".", ",", "-"];
@@ -25,10 +25,11 @@ export function normalizePlain(s: string): string {
  * unique key letters → rest of alphabet → fill ("_" first).
  */
 export function polybiusTable(key: string): string[] {
-  const raw = (key || "").toUpperCase().replace(/Ё/g, "Е").replace(/[^А-Я]/g, "");
+  const alphabet = RU_ALPHABET.replace("Е", "ЕЁ");
+  const raw = key.toUpperCase();
   const out: string[] = [];
-  for (const c of raw + RU_ALPHABET) {
-    if (RU_ALPHABET.includes(c) && !out.includes(c)) out.push(c);
+  for (const c of raw + alphabet) {
+    if (alphabet.includes(c) && !out.includes(c)) out.push(c);
   }
   for (const f of POLYBIUS_FILL) {
     if (out.length >= 36) break;
@@ -42,7 +43,6 @@ export function encodePolybius(plaintext: string, key: string): string {
   const table = polybiusTable(key);
   return plaintext
     .toUpperCase()
-    .replace(/Ё/g, "Е")
     .split("")
     .map((c) => {
       const ch = c === " " ? "_" : c;

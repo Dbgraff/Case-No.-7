@@ -11,7 +11,7 @@ import {
   TUTORIAL_SKIPPED_TEXT,
 } from "../../data/tutorial";
 import { getActiveSpace, onSpaceChange } from "../spaces";
-import { notify } from "./notifications";
+import { queueStoryMessage } from "../../game/story";
 import { getActiveTab, onTabChange } from "./tabs";
 
 /**
@@ -25,10 +25,6 @@ export function bindTutorial(): void {
   const skipBtn = document.getElementById("btnSkipTutorial") as HTMLButtonElement;
   let shown: TutorialStep | null = null;
 
-  /**
-   * Counts the "open the archive" step if the player is on the archive tab.
-   * @returns {void}
-   */
   const checkArchive = (): void => {
     if (getActiveSpace() === "computer" && getActiveTab() === "archive") {
       completeTutorialStep("archive");
@@ -36,8 +32,11 @@ export function bindTutorial(): void {
   };
 
   onSpaceChange((space) => {
-    if (space === "table") completeTutorialStep("toTable");
-    else { checkArchive(); checkIntegratedArchive(); }
+    if (space === "computer") completeTutorialStep("computer");
+    if (space === "computer") {
+      checkArchive();
+      checkIntegratedArchive();
+    }
   });
   onTabChange(checkArchive);
 
@@ -55,14 +54,13 @@ export function bindTutorial(): void {
   };
 
   document.addEventListener("case7:browser-page", (event: Event) => {
-    if ((event as CustomEvent<string>).detail === "archive") {
+    if ((event as CustomEvent<string>).detail === "archive" && getActiveSpace() === "computer") {
       completeTutorialStep("archive");
     }
   });
   onSpaceChange(checkIntegratedArchive);
   skipBtn.addEventListener("click", skipTutorial);
 
-  /** @param {Readonly<GameState>} s - Current game state. */
   const render = (s: Readonly<GameState>): void => {
     const step = s.tutorialStep;
     skipBtn.hidden = !isTutorialRunning(step);
@@ -71,12 +69,13 @@ export function bindTutorial(): void {
     shown = step;
 
     if (isActiveStep(step)) {
-      notify("Система", TUTORIAL_HINTS[step], "sys");
+      queueStoryMessage("Система", TUTORIAL_HINTS[step], "sys", 550, true);
     } else if (step === "done" && prev !== null && isActiveStep(prev)) {
-      notify("Система", TUTORIAL_DONE_TEXT, "sys");
+      queueStoryMessage("Система", TUTORIAL_DONE_TEXT, "sys", 550);
     } else if (step === "skipped" && prev !== null && isTutorialRunning(prev)) {
-      notify("Система", TUTORIAL_SKIPPED_TEXT, "sys");
+      queueStoryMessage("Система", TUTORIAL_SKIPPED_TEXT, "sys", 550);
     }
   };
   subscribe(render);
+  if (getActiveSpace() === "computer") completeTutorialStep("computer");
 }

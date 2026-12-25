@@ -1,0 +1,169 @@
+.case-material {
+  margin: auto;
+  width: min(1120px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 0;
+  background: #f2e7cd;
+  color: #362d20;
+  border: 1px solid #947f58;
+  box-shadow: 0 18px 85px #0008;
+  font:
+    19px/1.5 Georgia,
+    serif;
+}
+.case-material::backdrop {
+  background: #101513cf;
+}
+.case-material header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #243731;
+  color: #fff4d8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 22px;
+  gap: 12px;
+}
+.material-body {
+  padding: clamp(14px, 3vw, 38px);
+}
+.material-body figure,
+.material-body p {
+  margin: 0 0 1em;
+}
+.material-body img {
+  width: 100%;
+  display: block;
+  box-shadow: 0 7px 20px #4323;
+}
+.material-body figcaption {
+  margin: 16px 0;
+  font: italic 17px/1.55 Georgia;
+}
+.case-material .btn,
+.case-material select,
+#comparison .btn {
+  display: block;
+  white-space: normal;
+  height: auto;
+  padding: 10px 14px;
+  margin: 8px 0;
+  background: #39584b;
+  color: #fff9e7;
+  border: 1px solid #acb69a;
+  border-radius: 5px;
+  font: 16px/1.25 system-ui;
+  cursor: pointer;
+}
+.case-material .btn:hover,
+#comparison .btn:hover {
+  background: #69432d;
+}
+.case-material select {
+  width: 100%;
+}
+.case-material [role="status"] {
+  color: #8b3824;
+}
+.family-letter,
+.theatre {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 26px;
+  align-items: start;
+}
+.theatre {
+  grid-template-columns: 1.75fr 1fr;
+}
+.theatre blockquote {
+  margin: 0;
+  background: #e5d4b0;
+  box-shadow: 0 5px 22px #5623;
+  padding: 8%;
+  font-style: italic;
+  min-height: 280px;
+}
+.cast {
+  position: relative;
+}
+.cast .btn {
+  position: absolute;
+  top: 7%;
+  width: 13%;
+  height: 84%;
+  padding: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  text-shadow: 1px 1px 3px black;
+  background: transparent;
+  border: none;
+}
+.cast .btn:hover,
+.cast .btn:focus-visible {
+  outline: 2px dashed #eddbad;
+  background: #fff2;
+}
+#app.integrated-desktop
+  #spaceTable
+  .desk-item[data-find-id="find-theatre"]::before {
+  background: center/cover url("../../assets/theatre.webp");
+}
+.vera-note {
+  position: absolute;
+  bottom: 2%;
+  left: 18%;
+  font: italic 20px Georgia;
+  color: #58482d;
+  transform: rotate(-6deg);
+}
+[data-case-goal],
+#routeInfo {
+  font: 15px/1.4 system-ui;
+  color: #e4edcf;
+  background: #30443e;
+  padding: 8px 12px;
+  border-radius: 5px;
+}
+#comparison select {
+  display: block;
+  width: 100%;
+  margin: 6px 0 12px;
+  background: #f2ead6;
+  color: #302919;
+  padding: 7px;
+}
+#comparison [role="status"] {
+  color: #f2bb89;
+}
+@media (max-width: 800px) {
+  .theatre,
+  .family-letter {
+    grid-template-columns: 1fr;
+  }
+  .family-letter img {
+    max-width: 240px;
+  }
+}
+.envelope-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.envelope-grid button {
+  background: #f3e6c9;
+  color: #30271b;
+  white-space: pre-line;
+  font: 16px/1.4 Georgia;
+  padding: 14px 6px;
+  border: 1px dashed #8d7859;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.envelope-grid button[aria-pressed="true"] {
+  background: #ffda8a;
+  outline: 2px solid #cf922c;
+}

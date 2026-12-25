@@ -1,4 +1,9 @@
-import type { Find, InkBlank, InkRestoration, RestorationOutcome } from "../../game/finds";
+import type {
+  Find,
+  InkBlank,
+  InkRestoration,
+  RestorationOutcome,
+} from "../../game/finds";
 import { getState } from "../../core/state";
 
 /** Words already restored per find, so the player can close the window and come back. */
@@ -25,10 +30,19 @@ function fits(pattern: string, word: string): boolean {
  * @returns {{ ok: boolean; msg: string }} Verdict and a message for the player.
  */
 function check(blank: InkBlank, word: string): { ok: boolean; msg: string } {
+  if (blank.answer === "[неразборчиво]") {
+    return word === blank.answer
+      ? { ok: true, msg: "" }
+      : {
+          ok: false,
+          msg: "Цифры смыты полностью. Оставьте дату неразборчивой.",
+        };
+  }
   if (!fits(blank.pattern, word)) {
     return { ok: false, msg: `«${word}» не совпадает с уцелевшими буквами.` };
   }
-  const hasContext = !blank.needsClue || getState().clues.some((c) => c.id === blank.needsClue);
+  const hasContext =
+    !blank.needsClue || getState().clues.some((c) => c.id === blank.needsClue);
   if (!hasContext) {
     return {
       ok: false,
@@ -67,7 +81,8 @@ export function openInkRestoration(
   title.textContent = `Реставрация: ${find.title}`;
   const hint = document.createElement("p");
   hint.className = "muted";
-  hint.textContent = "Чернила поплыли. Подберите слово по уцелевшим буквам и контексту.";
+  hint.textContent =
+    "Чернила поплыли. Подберите слово по уцелевшим буквам и контексту.";
 
   const paper = document.createElement("div");
   paper.className = "ink-paper";
@@ -120,7 +135,7 @@ export function openInkRestoration(
       const label = document.createElement("b");
       label.textContent = `${blank.pattern}:`;
       row.append(label);
-            for (const word of blank.options) {
+      for (const word of blank.options) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.textContent = word;

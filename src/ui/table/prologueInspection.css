@@ -1,0 +1,237 @@
+#app.integrated-desktop :is(.case7-prologue, #spaceTable) {
+  --prologue-clipboard-width: min(470px, 46%);
+  --prologue-clipboard-right: 2.6%;
+}
+
+.case7-prologue::before,
+#app.integrated-desktop #spaceTable::after {
+  position: absolute;
+  z-index: 98;
+  inset: 0;
+  content: "";
+  background: #130b07b3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 250ms ease;
+}
+
+.case7-prologue:has(> .prologue-reading-paper)::before,
+#app.integrated-desktop #spaceTable:has(> .desk-find-preview)::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case7-prologue::before,
+  #app.integrated-desktop #spaceTable::after {
+    transition: none;
+  }
+}
+
+#app.integrated-desktop .id-table-workspace:has(.case7-prologue:not(.prologue-chat-only)) #spaceTable::before,
+#app.integrated-desktop .case7-prologue .prologue-desk-scene {
+  transform: none;
+}
+
+.case7-prologue .prologue-desk-scene :is(.prologue-folder-closed, .prologue-open-folder) {
+  inset-inline: 0;
+  margin-inline: auto;
+}
+
+.case7-prologue .prologue-folder-closed {
+  transform: perspective(1800px) rotateX(19deg) rotateZ(-3deg);
+  box-shadow: 2px 3px #8d7c64, 6px 9px 14px #0007;
+}
+
+.case7-prologue .prologue-folder-closed:hover,
+.case7-prologue .prologue-folder-closed:focus-visible {
+  transform: perspective(1800px) rotateX(19deg) rotateZ(-2deg) translateY(-2px);
+  box-shadow: 2px 3px #8d7c64, 7px 10px 17px #0008;
+}
+
+.case7-prologue .prologue-open-folder {
+  transform: rotate(-2deg) perspective(1800px) rotateX(19deg);
+  filter: drop-shadow(5px 8px 9px #0007);
+}
+
+.case7-prologue .prologue-open-folder .prologue-folder-left {
+  transform: none;
+}
+
+.case7-prologue .prologue-document.is-reading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+:is(.case7-prologue > .prologue-reading-paper, :where(#spaceTable) > .desk-find-preview) {
+  position: absolute;
+  z-index: 99;
+  top: 9%;
+  left: 0;
+  right: calc(var(--prologue-clipboard-width) + var(--prologue-clipboard-right));
+  width: min(420px, calc(100% - var(--prologue-clipboard-width) - var(--prologue-clipboard-right) - 40px));
+  margin-inline: auto;
+  aspect-ratio: 210 / 297;
+  max-height: calc(100dvh - 130px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(16px, 3vw, 36px);
+  overflow: auto;
+  transform-origin: top left;
+  background: #efe1c6 url("/archive-paper-texture.png") center / cover;
+  border: 1px solid #a79475;
+  color: #382c20;
+  box-shadow: 2px 3px #917d60, 8px 14px 24px #0008;
+}
+
+:is(.case7-prologue > .prologue-reading-paper, :where(#spaceTable) > .desk-find-preview) .prologue-paper-title {
+  font-size: clamp(18px, 2.4vw, 29px);
+}
+
+#app.integrated-desktop :is(.case7-prologue, #spaceTable) > .desk-camera-board:has(:is(.prologue-clipboard-notes, #deskInspect)) {
+  --clipboard-edge: clamp(10px, 1.2vw, 16px);
+  --clipboard-clip-width: min(48%, 162px);
+
+  top: 8%;
+  right: var(--prologue-clipboard-right);
+  width: var(--prologue-clipboard-width);
+  height: 82%;
+  max-height: calc(100dvh - 124px);
+  padding: 56px var(--clipboard-edge) var(--clipboard-edge);
+  border: 1px solid #422b1d;
+  border-radius: 10px 10px 8px 8px;
+  background:
+    linear-gradient(130deg, #ab7a48b3, #583723df 57%, #332017e8),
+    #755132 url("/case-folder-texture.png") center / cover;
+  box-shadow:
+    inset 1px 1px 2px #e3ac7070,
+    inset -2px -3px 4px #26170bb3,
+    3px 7px 0 #2e1d13,
+    8px 15px 26px #0009;
+}
+
+:is(.case7-prologue, #spaceTable) .desk-camera-board:has(:is(.prologue-clipboard-notes, #deskInspect))::before,
+:is(.case7-prologue, #spaceTable) .desk-camera-board:has(:is(.prologue-clipboard-notes, #deskInspect))::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+}
+
+:is(.case7-prologue, #spaceTable) .desk-camera-board:has(:is(.prologue-clipboard-notes, #deskInspect))::before {
+  inset: 34px var(--clipboard-edge) var(--clipboard-edge);
+  background:
+    linear-gradient(115deg, #fff7dc44, #fff9e97a 44%, #c0935833),
+    #e9d9b8 url("/archive-paper-texture.png") center / cover;
+  border: 1px solid #c6ad82;
+  border-radius: 1px;
+  box-shadow:
+    0 1px 0 #ddc59e,
+    0 3px 0 #ae926a,
+    2px 5px 7px #301d1366;
+}
+
+:is(.case7-prologue, #spaceTable) .desk-camera-board:has(:is(.prologue-clipboard-notes, #deskInspect))::after {
+  z-index: 2;
+  top: 4px;
+  left: 50%;
+  width: var(--clipboard-clip-width);
+  aspect-ratio: 3 / 1;
+  transform: translateX(-50%);
+  background: url("/prologue-clipboard-clip.webp") center / contain no-repeat;
+  filter: drop-shadow(1px 3px 2px #26160bd9);
+}
+
+#app.integrated-desktop :is(.case7-prologue, #spaceTable) .desk-camera-board:has(:is(.prologue-clipboard-notes, #deskInspect))
+:is(.desk-camera-board-header, .desk-camera-board-body) {
+  position: relative;
+  z-index: 1;
+  padding-inline: clamp(12px, 1.5vw, 22px);
+}
+
+#app.integrated-desktop :is(.case7-prologue, #spaceTable) .desk-camera-board:has(:is(.prologue-clipboard-notes, #deskInspect))
+.desk-camera-board-header {
+  display: flex;
+  justify-content: flex-end;
+  padding-block: 4px;
+  border: 0;
+  background: transparent;
+}
+
+#app.integrated-desktop :is(.case7-prologue, #spaceTable) .desk-camera-board:has(:is(.prologue-clipboard-notes, #deskInspect))
+.desk-camera-board-body {
+  padding-block: 7px 13px;
+}
+
+#app.integrated-desktop :is(.case7-prologue, #spaceTable) .desk-camera-board:has(:is(.prologue-clipboard-notes, #deskInspect))
+.desk-camera-board-title {
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #906b4877;
+  font: 600 clamp(17px, 1.85vw, 25px) / 1.18 Georgia, serif;
+}
+
+.prologue-clipboard-notes dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 10px;
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #906b4877;
+  line-height: 1.35;
+}
+
+.prologue-clipboard-notes dt {
+  color: #614830;
+}
+
+.prologue-clipboard-notes dd {
+  margin: 0;
+  font-family: Georgia, serif;
+}
+
+.prologue-clipboard-notes strong {
+  padding: 0 4px;
+  background: #cba85a4d;
+}
+
+.prologue-clipboard-actions {
+  display: grid;
+  gap: 6px;
+}
+
+#app.integrated-desktop :is(.case7-prologue, #spaceTable) .desk-camera-board:has(:is(.prologue-clipboard-notes, #deskInspect))
+.desk-camera-back,
+.prologue-clipboard-actions button {
+  padding: 6px 9px;
+  border: 1px solid #8863448c;
+  border-radius: 2px;
+  background: #ba8b4717;
+  color: #4a3525;
+  font: 600 13px / 1.3 Georgia, serif;
+  cursor: pointer;
+}
+
+#app.integrated-desktop :is(.case7-prologue, #spaceTable) .desk-camera-board:has(:is(.prologue-clipboard-notes, #deskInspect))
+.desk-camera-back:hover,
+.prologue-clipboard-actions button:hover {
+  background: #ba8b4738;
+}
+
+@media (max-width: 700px) {
+  :is(.case7-prologue > .prologue-reading-paper, :where(#spaceTable) > .desk-find-preview) {
+    top: 66px;
+    right: 0;
+    width: min(92%, 320px);
+    max-height: max(155px, calc(54dvh - 132px));
+  }
+
+  #app.integrated-desktop :is(.case7-prologue, #spaceTable) > .desk-camera-board:has(:is(.prologue-clipboard-notes, #deskInspect)) {
+    --clipboard-clip-width: min(44%, 132px);
+
+    top: max(230px, calc(54dvh - 54px));
+    right: max(3%, calc((100% - 380px) / 2));
+    width: min(94%, 380px);
+    height: 46dvh;
+    padding-top: 46px;
+  }
+}
